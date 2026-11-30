@@ -412,10 +412,19 @@ def curate_article(
         raise ValueError(f"Unsupported LLM_PROVIDER: {resolved_provider}")
 
     resolved_model = model_id or os.getenv("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
-    client = bedrock_client or boto3.client(
-        "bedrock-runtime",
-        region_name=os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or DEFAULT_REGION,
-    )
+    if bedrock_client is not None:
+        client = bedrock_client
+    else:
+        client_kwargs: dict[str, str] = {
+            "region_name": os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or DEFAULT_REGION,
+        }
+        if aws_access_key_id := os.getenv("AWS_ACCESS_KEY_ID"):
+            client_kwargs["aws_access_key_id"] = aws_access_key_id
+        if aws_secret_access_key := os.getenv("AWS_SECRET_ACCESS_KEY"):
+            client_kwargs["aws_secret_access_key"] = aws_secret_access_key
+        if aws_session_token := os.getenv("AWS_SESSION_TOKEN"):
+            client_kwargs["aws_session_token"] = aws_session_token
+        client = boto3.client("bedrock-runtime", **client_kwargs)
     prompt = build_curation_prompt(
         article,
         lecture_list,

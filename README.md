@@ -63,7 +63,7 @@ uv run python -m pytest
 ```
 
 #### 3. 定期実行（GitHub Actions / cron）
-- **GitHub Actions**: `.github/workflows/daily_digest.yml` により毎日 08:00 JST（UTC `23:00`）に自動実行されます（`workflow_dispatch` による手動実行も可能）。リポジトリの Secrets に `LLM_PROVIDER`, `GEMINI_API_KEY`（または `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`）, `SLACK_REVIEW_WEBHOOK_URL`, `SLACK_WEBHOOK_URL` を登録してください。
+- **GitHub Actions**: `.github/workflows/daily_digest.yml` により毎日 08:00 JST（UTC `23:00`）に自動実行されます（`workflow_dispatch` による手動実行も可能）。リポジトリの Secrets に `LLM_PROVIDER`, `GEMINI_API_KEY`（または `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`。IAM Identity Center 等のSSO一時認証情報を使う場合は `AWS_SESSION_TOKEN` も設定）, `SLACK_REVIEW_WEBHOOK_URL`, `SLACK_WEBHOOK_URL` を登録してください。
 - **ローカル cron**: 例として毎日朝8時に実行する場合:
   ```cron
   0 8 * * * cd /path/to/aie-news-curator && uv run python main.py run >> logs/cron.log 2>&1
@@ -82,5 +82,5 @@ uv run python -m pytest
 ### ⑤ 特に評価してほしいポイント
 1. **誤配信を防ぐ2段階承認フロー**: `run` で必ず `#news-review` へ下書き投稿し、`data/last_digest.json` を経由して `publish` で受講生チャンネルへ配信する安全な運用設計。
 2. **トピック統合（O-4）と講義資料連携による関連付け精度向上**: 複数メディアの類似記事をクラスタリングして「あわせて読みたい関連記事」として集約し、構造化カリキュラム（＋任意の外部講義JSON）と記事の技術要素を具体的に紐づけて解説する点。
-3. **定量的なモデル評価基盤（効果の確認 M-7）**: `src/evaluator.py` により、除外フィルタによる削減率やモデル間の関連講義一致率・トークンコスト・レイテンシを同一データセットで客観比較できる点。実測評価では、除外フィルタによるノイズ記事削減率 **22.22%** を達成し、`gemini-3.5-flash-lite` と `gemini-3.8-flash` の比較において関連講義判定の一致率 **75〜80%** を維持したまま、平均処理時間が **2.13秒 vs 13.12秒（約6.1倍高速）** であることを定量確認しました。
+3. **定量的なモデル評価基盤（効果の確認 M-7）**: `src/evaluator.py` により、除外フィルタによる削減率やモデル間の関連講義一致率・トークンコスト・レイテンシを同一データセットで客観比較できる点。実測評価では、除外フィルタによるノイズ記事削減率 **22.22%** を達成し、`gemini-3.5-flash-lite` と `gemini-3.8-flash` の比較において関連講義判定の一致率 **75〜80%** を維持したまま、平均処理時間が **2.13秒 vs 13.12秒（約6.1倍高速）** であることを定量確認しました。また、AWS Bedrock（8件比較）では、`amazon.nova-micro-v1:0`（平均関連度 **4.12**、平均処理時間 **2,588.23 ms（約2.6秒）**、入力 19,139 / 出力 2,357 tokens）と `amazon.nova-lite-v1:0`（平均関連度 **3.25**、平均処理時間 **4,286.90 ms（約4.3秒）**、入力 19,139 / 出力 2,090 tokens）を比較し、Nova Lite 基準（入力 \$0.06 / 出力 \$0.24 per 1M tokens）で **1日あたり約 \$0.0016（月額 約\$0.05 / 約7.5円）** で運用可能であることを確認しました。
 4. **著作権・セキュリティの徹底**: スクレイピング禁止、`.env` やローカルキャッシュ（`data/`）の `.gitignore` 除外、Apache License 2.0 の同梱、モックモードを含むユニットテスト完備。
